@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Arabic Listening Activity</title>
+    <style>
+        /* --- 1. FONT VE TEMEL AYARLAR --- */
+        @font-face {
+            font-family: 'OzelArapcaFont';
+            src: local('Arial'); 
+        }
+
+        :root {
+            --primary-color: #4A90E2;
+            --secondary-color: #f39c12;
+            --bg-color: #f0f4f8;
+            --text-color: #333;
+            --correct-color: #2ecc71;
+            --wrong-color: #e74c3c;
+            --disabled-color: #bdc3c7;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'OzelArapcaFont', 'Amiri', sans-serif;
+            background-color: var(--bg-color);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 800px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            text-align: center;
+            position: relative;
+        }
+
+        /* --- EKRANLAR --- */
+        .screen {
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            width: 100%;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .active {
+            display: flex;
+        }
+
+        /* Başlık Alanı */
+        .header-area {
+            font-size: 1.8rem;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+            font-weight: bold;
+            flex: 0 0 auto;
+        }
+
+        /* --- SES OYNATMA BUTONU ALANI (SORU) --- */
+        .audio-question-area {
+            flex: 0 0 auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        #play-question-btn {
+            background-color: var(--primary-color);
+            color: white;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: none;
+            font-size: 2.5rem;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(74, 144, 226, 0.4);
+            transition: transform 0.2s, background-color 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #play-question-btn:active {
+            transform: scale(0.95);
+        }
+        
+        #play-question-btn.playing {
+            background-color: var(--secondary-color);
+            animation: pulse 1s infinite;
+        }
+
+        /* --- SEÇENEKLER ALANI (RESİMLER) --- */
+        .options-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+            flex: 1; /* Kalan alanı kaplasın */
+            margin-bottom: 10px;
+            align-content: center;
+        }
+
+        .option-btn {
+            background: white;
+            border: 3px solid #ccc;
+            border-radius: 15px;
+            padding: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            height: 100%;
+            max-height: 180px; /* Resimlerin çok büyümesini engelle */
+        }
+
+        .option-btn img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            pointer-events: none; /* Resme tıklayınca buton tıklanmış sayılsın */
+        }
+
+        /* Disabled (Pasif) Durumlar */
+        .disabled-area {
+            opacity: 0.5;
+            pointer-events: none;
+            filter: grayscale(80%);
+            transition: opacity 0.3s;
+        }
+
+        /* Seçili Durum */
+        .option-btn.selected {
+            border-color: var(--primary-color);
+            background-color: #e6f0fa;
+            transform: scale(1.02);
+            box-shadow: 0 0 10px rgba(74, 144, 226, 0.3);
+        }
+
+        /* Doğru Durum */
+        .option-btn.correct {
+            border-color: var(--correct-color);
+            background-color: #d4efdf;
+            pointer-events: none;
+        }
+
+        /* Yanlış Durum */
+        .option-btn.wrong {
+            border-color: var(--wrong-color);
+            background-color: #fadbd8;
+            animation: shake 0.4s;
+        }
+
+        /* KONTROL BUTONLARI ALANI */
+        .controls-area {
+            width: 100%;
+            height: 70px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 10px;
+            flex: 0 0 auto;
+        }
+
+        .action-btn {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 10px 40px;
+            font-size: 1.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: inherit;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            min-width: 220px;
+            transition: all 0.3s;
+        }
+
+        /* Pasif Buton */
+        .action-btn:disabled, .action-btn.disabled {
+            background-color: var(--disabled-color);
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+        
+        #check-btn { background-color: var(--primary-color); }
+        #retry-btn { background-color: var(--wrong-color); display: none; }
+
+        /* Sonuç Ekranı */
+        .result-text { font-size: 3rem; color: #27ae60; margin-bottom: 20px; font-weight: bold; }
+        .score-text { font-size: 1.5rem; color: #555; margin-bottom: 30px; }
+
+        /* Animasyonlar */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+        }
+
+        .info-bar { font-size: 1rem; color: #999; margin-top: 5px; }
+
+    </style>
+</head>
+<body>
+
+    <audio id="intro-sound" src="intro.mp3"></audio>
+    <audio id="click-sound" src="click.mp3"></audio>
+    <audio id="success-sound" src="win.mp3"></audio>
+    <audio id="wrong-sound" src="wrong.mp3"></audio>
+    <audio id="finish-sound" src="match.mp3"></audio>
+    
+    <audio id="question-audio-player"></audio>
+
+    <div id="game-container">
+        
+        <div id="start-screen" class="screen active">
+            <h1 style="color:var(--primary-color); margin-bottom:20px;">نَشَاطُ الاِسْتِمَاع</h1>
+            <button class="action-btn" onclick="startGame()">اِبْدَأْ</button>
+        </div>
+
+        <div id="quiz-screen" class="screen">
+        
+            <div class="header-area">اِسْتَمِعْ، ثُمَّ اخْتَر الصّورَة.</div>
+            
+            <div class="audio-question-area">
+                <button id="play-question-btn" onclick="playCurrentAudio()">
+                    🔊
+                </button>
+            </div>
+
+            <div class="options-area disabled-area" id="options-container">
+                </div>
+           
+            <div class="controls-area">
+                <button id="check-btn" class="action-btn disabled" onclick="checkSelection()" disabled>اِخْتَبِرْ</button>
+                <button id="retry-btn" class="action-btn" onclick="retryQuestion()">حاوِلْ مَرَّةً أُخْرى</button>
+            </div>
+
+            <div class="info-bar">
+                السُّؤَال: <span id="current-q">1</span> / 8
+            </div>
+        </div>
+
+        <div id="result-screen" class="screen">
+            <div id="feedback-msg" class="result-text"></div>
+            <div class="score-text">النَّتِيجَة: <span id="score-display">0</span> / 8</div>
+            <button class="action-btn" onclick="restartGame()">حاوِلْ مَرَّةً أُخْرى</button>
+        </div>
+
+    </div>
+
+    <script>
+        
+        // --- SORU HAVUZU ---
+        // audio: Sorunun ses dosyası
+        // correct: Doğru resim dosyası
+        // others: Yanlış resim dosyaları
+        const questionPool = [
+            { audio: "1.mp3", correct: "1.png", others: ["2.png", "3.png", "4.png"] },
+            { audio: "2.mp3", correct: "2.png", others: ["1.png", "5.png", "6.png"] },
+            { audio: "3.mp3", correct: "3.png", others: ["7.png", "8.png", "2.png"] },
+            { audio: "4.mp3", correct: "4.png", others: ["1.png", "3.png", "5.png"] },
+            { audio: "5.mp3", correct: "5.png", others: ["4.png", "6.png", "8.png"] },
+            { audio: "6.mp3", correct: "6.png", others: ["2.png", "7.png", "5.png"] },
+            { audio: "7.mp3", correct: "7.png", others: ["3.png", "8.png", "1.png"] },
+            { audio: "8.mp3", correct: "8.png", others: ["6.png", "4.png", "2.png"] }
+        ];
+
+        // Değişkenler
+        let currentQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let selectedOptionElement = null; 
+        let isQuestionAnswered = false;
+        let isAudioListened = false; // Ses dinlendi mi kontrolü
+
+        // Ses Elementleri
+        const introAudio = document.getElementById('intro-sound');
+        const clickAudio = document.getElementById('click-sound');
+        const successAudio = document.getElementById('success-sound');
+        const wrongAudio = document.getElementById('wrong-sound');
+        const finishAudio = document.getElementById('finish-sound');
+        const questionAudioPlayer = document.getElementById('question-audio-player');
+        const playBtn = document.getElementById('play-question-btn');
+
+        // Yardımcı Fonksiyon: Karıştırma
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // --- OYUN AKIŞI ---
+
+        function startGame() {
+            playAudio(introAudio);
+            
+            // Ekranları temizle
+            document.getElementById('start-screen').classList.remove('active');
+            document.getElementById('result-screen').classList.remove('active'); // <--- EKLENEN SATIR BU (Sonuç ekranını kapatır)
+            
+            // Oyun ekranını aç
+            document.getElementById('quiz-screen').classList.add('active');
+
+            score = 0;
+            currentQuestionIndex = 0;
+            
+            // Soruları karıştır ve ilk 8 taneyi al
+            currentQuestions = shuffleArray([...questionPool]).slice(0, 8);
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (currentQuestionIndex >= currentQuestions.length) {
+                showResult();
+                return;
+            }
+
+            // --- DURUMLARI SIFIRLA ---
+            selectedOptionElement = null;
+            isQuestionAnswered = false;
+            isAudioListened = false; // Yeni soruda ses henüz dinlenmedi
+
+            // Kontrol butonu: Görünür ama PASİF
+            const checkBtn = document.getElementById('check-btn');
+            checkBtn.style.display = 'inline-block';
+            checkBtn.disabled = true;
+            checkBtn.classList.add('disabled');
+
+            // Yeniden dene butonu gizli
+            document.getElementById('retry-btn').style.display = 'none';
+
+            // Seçenekler alanı: Görünür ama PASİF (Tıklanamaz)
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.classList.add('disabled-area');
+
+            // Soru verisini al
+            const qData = currentQuestions[currentQuestionIndex];
+            
+            // Soru sesini hazırla (ama otomatik çalma)
+            questionAudioPlayer.src = qData.audio;
+            
+            // Soru numarasını güncelle
+            document.getElementById('current-q').innerText = currentQuestionIndex + 1;
+
+            // Seçenekleri hazırla (Resimler)
+            let options = [qData.correct, ...qData.others];
+            options = shuffleArray(options); 
+
+            optionsContainer.innerHTML = '';
+            options.forEach(imgSrc => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                
+                // İçine resim ekle
+                const img = document.createElement('img');
+                img.src = imgSrc;
+                btn.appendChild(img);
+                
+                // Doğru/Yanlış verisi
+                if (imgSrc === qData.correct) {
+                    btn.dataset.isCorrect = "true";
+                } else {
+                    btn.dataset.isCorrect = "false";
+                }
+
+                btn.onclick = () => selectOption(btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        // ADIM 1: SESİ DİNLE
+        function playCurrentAudio() {
+            // Eğer daha önce dinlenmediyse kilitleri aç
+            if (!isAudioListened) {
+                isAudioListened = true;
+                // Seçeneklerin kilidini aç
+                document.getElementById('options-container').classList.remove('disabled-area');
+            }
+
+            // Animasyon ve ses çalma
+            playBtn.classList.add('playing');
+            questionAudioPlayer.currentTime = 0;
+            questionAudioPlayer.play().catch(e => console.log("Ses hatası:", e));
+
+            questionAudioPlayer.onended = () => {
+                playBtn.classList.remove('playing');
+            };
+        }
+
+        // ADIM 2: RESİM SEÇ
+        function selectOption(btn) {
+            // Eğer soru cevaplandıysa veya seçenekler hala kilitliyse (gerçi kilitliyken tıklanamaz ama önlem) çık
+            if (isQuestionAnswered || !isAudioListened || document.getElementById('retry-btn').style.display === 'inline-block') return;
+            
+            playAudio(clickAudio);
+
+            // Önceki seçimi kaldır
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(b => b.classList.remove('selected'));
+
+            // Yeni seçimi işaretle
+            btn.classList.add('selected');
+            selectedOptionElement = btn;
+
+            // KONTROL BUTONUNU AKTİF ET
+            const checkBtn = document.getElementById('check-btn');
+            checkBtn.disabled = false;
+            checkBtn.classList.remove('disabled');
+        }
+
+        // ADIM 3: KONTROL ET
+        function checkSelection() {
+            if (!selectedOptionElement) return;
+
+            const isCorrect = selectedOptionElement.dataset.isCorrect === "true";
+
+            if (isCorrect) {
+                // DOĞRU
+                playAudio(successAudio);
+                selectedOptionElement.classList.remove('selected');
+                selectedOptionElement.classList.add('correct');
+                score++;
+                isQuestionAnswered = true;
+
+                // Butonu pasife al tekrar basılmasın
+                document.getElementById('check-btn').disabled = true;
+
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    loadQuestion();
+                }, 1500);
+
+            } else {
+                // YANLIŞ
+                playAudio(wrongAudio);
+                selectedOptionElement.classList.remove('selected');
+                selectedOptionElement.classList.add('wrong');
+
+                // Butonları değiştir
+                document.getElementById('check-btn').style.display = 'none';
+                document.getElementById('retry-btn').style.display = 'inline-block';
+            }
+        }
+
+        // ADIM 4: YENİDEN DENE
+        function retryQuestion() {
+            playAudio(clickAudio);
+            // Yanlış olan seçeneğin kırmızılığını kaldır ve seçimi sıfırla
+            if (selectedOptionElement) {
+                selectedOptionElement.classList.remove('wrong');
+                selectedOptionElement = null;
+            }
+
+            // Butonları eski haline getir
+            document.getElementById('retry-btn').style.display = 'none';
+            const checkBtn = document.getElementById('check-btn');
+            checkBtn.style.display = 'inline-block';
+            
+            // Kontrol butonunu tekrar pasife al (yeni seçim yapılana kadar)
+            checkBtn.disabled = true;
+            checkBtn.classList.add('disabled');
+        }
+
+        function showResult() {
+            document.getElementById('quiz-screen').classList.remove('active');
+            document.getElementById('result-screen').classList.add('active');
+
+            const feedbackEl = document.getElementById('feedback-msg');
+            document.getElementById('score-display').innerText = score;
+
+            if (score > 5) {
+                feedbackEl.innerText = "أَحْسَنْت";
+                playAudio(finishAudio);
+            } else {
+                feedbackEl.innerText = "مُحَاوَلَة جَيِّدَة";
+            }
+        }
+
+        function restartGame() {
+            startGame();
+        }
+
+        function playAudio(audioEl) {
+            if (audioEl) {
+                audioEl.currentTime = 0;
+                audioEl.play().catch(e => console.log("Ses hatası:", e));
+            }
+        }
+
+    </script>
+</body>
+</html>
